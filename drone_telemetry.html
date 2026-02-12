@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CDPL Drone Telemetry System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #00ff00;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            color: #00cc00;
+            font-size: 0.9em;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: rgba(0, 50, 0, 0.3);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+        
+        .card-title {
+            font-size: 0.8em;
+            color: #00cc00;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .card-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            margin-bottom: 5px;
+        }
+        
+        .card-unit {
+            font-size: 0.9em;
+            color: #00cc00;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00ff00;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00cc00);
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        
+        .status-panel {
+            background: rgba(0, 50, 0, 0.3);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            border-left: 3px solid #00ff00;
+        }
+        
+        .status-label {
+            color: #00cc00;
+        }
+        
+        .status-value {
+            color: #00ff00;
+            font-weight: bold;
+        }
+        
+        .map-panel {
+            background: rgba(0, 50, 0, 0.3);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .gps-display {
+            font-size: 1.2em;
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            background: #00ff00;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: #00cc00;
+            transform: scale(1.05);
+        }
+        
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        
+        .timer {
+            text-align: center;
+            font-size: 3em;
+            color: #00ff00;
+            text-shadow: 0 0 20px #00ff00;
+            margin: 20px 0;
+        }
+        
+        .warning {
+            color: #ff0000;
+            text-shadow: 0 0 10px #ff0000;
+        }
+        
+        .blink {
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.3; }
+        }
+        
+        .compass {
+            width: 150px;
+            height: 150px;
+            margin: 10px auto;
+            position: relative;
+            border: 3px solid #00ff00;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        
+        .compass-arrow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 60px solid #00ff00;
+            transform-origin: 50% 50%;
+            transition: transform 0.5s ease;
+        }
+        
+        .compass-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 15px;
+            height: 15px;
+            background: #00ff00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚁 CDPL CHAKRAVYUHA DYNAMICS</h1>
+            <p>DRONE TELEMETRY SYSTEM | Building India's Autonomy Backbone</p>
+            <p style="margin-top: 10px; font-size: 0.8em;">Developer: V. Sri Ram Reddy | CSWE Intern (Software)</p>
+        </div>
+        
+        <div class="timer" id="timer">00:00</div>
+        
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-title">⬆ Altitude</div>
+                <div class="card-value" id="altitude">0.00</div>
+                <div class="card-unit">meters</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="altitude-bar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">⚡ Speed</div>
+                <div class="card-value" id="speed">0.00</div>
+                <div class="card-unit">km/h</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="speed-bar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title" id="battery-title">🔋 Battery</div>
+                <div class="card-value" id="battery">100.0</div>
+                <div class="card-unit">percent</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="battery-bar" style="width: 100%"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title">🧭 Heading</div>
+                <div class="card-value" id="heading">0.0</div>
+                <div class="card-unit">degrees</div>
+                <div class="compass">
+                    <div class="compass-arrow" id="compass-arrow"></div>
+                    <div class="compass-center"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-panel">
+            <div class="card-title">📊 SYSTEM STATUS</div>
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-label">Flight Mode:</span>
+                    <span class="status-value" id="flight-mode">STANDBY</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">GPS Satellites:</span>
+                    <span class="status-value" id="satellites">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">GPS Lock:</span>
+                    <span class="status-value" id="gps-lock">✗ SEARCHING</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Motors:</span>
+                    <span class="status-value" id="motors">✗ DISARMED</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="map-panel">
+            <div class="card-title">📍 GPS COORDINATES</div>
+            <div class="gps-display">
+                <div style="margin-bottom: 10px;">
+                    <strong>Latitude:</strong> <span id="latitude">17.406500</span>°N
+                </div>
+                <div>
+                    <strong>Longitude:</strong> <span id="longitude">78.477200</span>°E
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" id="startBtn" onclick="startSimulation()">START SIMULATION</button>
+            <button class="btn" id="stopBtn" onclick="stopSimulation()" disabled>STOP SIMULATION</button>
+        </div>
+    </div>
+
+    <script>
+        let intervalId = null;
+        let elapsedTime = 0;
+        let maxTime = 30;
+        
+        // Drone state
+        let drone = {
+            altitude: 0,
+            speed: 0,
+            battery: 100,
+            latitude: 17.406500,
+            longitude: 78.477200,
+            heading: 0,
+            satellites: 0,
+            flightMode: "STANDBY"
+        };
+        
+        const MAX_ALTITUDE = 120;
+        const MAX_SPEED = 60;
+        
+        function getFlightPhase(time) {
+            if (time < 5) return "TAKEOFF";
+            if (time < 10) return "CLIMBING";
+            if (time < 20) return "CRUISE";
+            if (time < 25) return "DESCENDING";
+            return "LANDING";
+        }
+        
+        function updateDrone() {
+            const phase = getFlightPhase(elapsedTime);
+            drone.flightMode = phase;
+            
+            // Altitude
+            if (phase === "TAKEOFF") {
+                drone.altitude += randomRange(3, 5);
+            } else if (phase === "CLIMBING") {
+                drone.altitude += randomRange(8, 12);
+            } else if (phase === "CRUISE") {
+                drone.altitude += randomRange(-2, 2);
+            } else if (phase === "DESCENDING") {
+                drone.altitude -= randomRange(8, 10);
+            } else if (phase === "LANDING") {
+                drone.altitude -= randomRange(4, 6);
+            }
+            drone.altitude = Math.max(0, Math.min(drone.altitude, MAX_ALTITUDE));
+            
+            // Speed
+            if (phase === "TAKEOFF") {
+                drone.speed = randomRange(10, 20);
+            } else if (phase === "CLIMBING") {
+                drone.speed = randomRange(25, 35);
+            } else if (phase === "CRUISE") {
+                drone.speed = randomRange(40, 50);
+            } else if (phase === "DESCENDING") {
+                drone.speed = randomRange(20, 30);
+            } else if (phase === "LANDING") {
+                drone.speed = randomRange(5, 15);
+            }
+            
+            // Battery
+            drone.battery -= 3.33;
+            drone.battery = Math.max(0, drone.battery);
+            
+            // GPS
+            drone.latitude += randomRange(-0.0001, 0.0001);
+            drone.longitude += randomRange(-0.0001, 0.0001);
+            
+            // Heading
+            drone.heading += randomRange(-5, 5);
+            drone.heading = (drone.heading + 360) % 360;
+            
+            // Satellites
+            drone.satellites = Math.floor(randomRange(10, 15));
+        }
+        
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+        
+        function updateDisplay() {
+            // Update values
+            document.getElementById('altitude').textContent = drone.altitude.toFixed(2);
+            document.getElementById('speed').textContent = drone.speed.toFixed(2);
+            document.getElementById('battery').textContent = drone.battery.toFixed(1);
+            document.getElementById('heading').textContent = drone.heading.toFixed(1);
+            document.getElementById('latitude').textContent = drone.latitude.toFixed(6);
+            document.getElementById('longitude').textContent = drone.longitude.toFixed(6);
+            document.getElementById('satellites').textContent = drone.satellites;
+            document.getElementById('flight-mode').textContent = drone.flightMode;
+            
+            // Update progress bars
+            document.getElementById('altitude-bar').style.width = (drone.altitude / MAX_ALTITUDE * 100) + '%';
+            document.getElementById('speed-bar').style.width = (drone.speed / MAX_SPEED * 100) + '%';
+            document.getElementById('battery-bar').style.width = drone.battery + '%';
+            
+            // Battery warning
+            const batteryTitle = document.getElementById('battery-title');
+            const batteryValue = document.getElementById('battery');
+            if (drone.battery < 20) {
+                batteryTitle.classList.add('warning', 'blink');
+                batteryValue.classList.add('warning', 'blink');
+            } else {
+                batteryTitle.classList.remove('warning', 'blink');
+                batteryValue.classList.remove('warning', 'blink');
+            }
+            
+            // Update compass
+            document.getElementById('compass-arrow').style.transform = 
+                `translate(-50%, -100%) rotate(${drone.heading}deg)`;
+            
+            // Update GPS lock
+            document.getElementById('gps-lock').textContent = 
+                drone.satellites >= 4 ? '✓ LOCKED' : '✗ SEARCHING';
+            
+            // Update motors
+            document.getElementById('motors').textContent = 
+                elapsedTime > 0 ? '✓ ARMED' : '✗ DISARMED';
+            
+            // Update timer
+            const mins = Math.floor(elapsedTime / 60);
+            const secs = elapsedTime % 60;
+            document.getElementById('timer').textContent = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} / 00:30`;
+        }
+        
+        function startSimulation() {
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            
+            drone.satellites = 12;
+            
+            intervalId = setInterval(() => {
+                elapsedTime++;
+                updateDrone();
+                updateDisplay();
+                
+                if (elapsedTime >= maxTime) {
+                    stopSimulation();
+                    alert('✓ FLIGHT COMPLETE - DRONE LANDED SAFELY\n\nTotal Flight Time: 30 seconds\nFinal Altitude: ' + 
+                          drone.altitude.toFixed(2) + ' m\nRemaining Battery: ' + drone.battery.toFixed(1) + '%');
+                }
+            }, 1000);
+        }
+        
+        function stopSimulation() {
+            clearInterval(intervalId);
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+        }
+    </script>
+</body>
+</html>
